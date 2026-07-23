@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centurion — Score Ledger</title>
+
+<!-- Favicon & Mobile Web App Meta -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+<meta name="theme-color" content="#132821">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- OpenGraph / Social Sharing -->
+<meta property="og:title" content="Centurion — Score Ledger">
+<meta property="og:description" content="A sleek, mobile-friendly score tracking ledger for Centurion and tabletop card games.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#132821;
+    --bg-vignette:#0b1a15;
+    --felt-line: rgba(201,162,39,0.08);
+    --parchment:#f3e9d2;
+    --parchment-dim:#e4d5ae;
+    --parchment-card:#faf4e4;
+    --gold:#c9a227;
+    --gold-bright:#e6c862;
+    --maroon:#7a2e2e;
+    --maroon-bright:#a63e3e;
+    --ink:#241c11;
+    --ink-soft:#5b4636;
+    --shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 50% -10%, #1c3b30 0%, var(--bg) 45%, var(--bg-vignette) 100%);
+    background-attachment:fixed;
+    font-family:'Crimson Text', serif;
+    color:var(--parchment);
+    padding:32px 20px 80px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:
+      repeating-linear-gradient(0deg, var(--felt-line) 0px, transparent 1px, transparent 38px, var(--felt-line) 39px),
+      repeating-linear-gradient(90deg, var(--felt-line) 0px, transparent 1px, transparent 38px, var(--felt-line) 39px);
+    opacity:0.5;
+    z-index:0;
+  }
+
+  .wrap{ position:relative; z-index:1; max-width:980px; margin:0 auto; width:100%; }
+
+  /* ---------- Header ---------- */
+  header{ text-align:center; margin-bottom:36px; }
+  .laurel{ display:flex; justify-content:center; margin-bottom:6px; }
+  .laurel svg{ width:64px; height:auto; opacity:0.9; }
+  h1{
+    font-family:'Cinzel', serif;
+    font-weight:900;
+    font-size:clamp(26px,5.5vw,44px);
+    letter-spacing:0.14em;
+    margin:0;
+    color:var(--parchment);
+    text-shadow:0 2px 0 rgba(0,0,0,0.4);
+  }
+  .subtitle{
+    font-family:'Cinzel', serif;
+    letter-spacing:0.35em;
+    font-size:11px;
+    color:var(--gold-bright);
+    text-transform:uppercase;
+    margin-top:8px;
+  }
+
+  /* ---------- Cards / panels ---------- */
+  .panel{
+    background:linear-gradient(180deg, var(--parchment-card), var(--parchment-dim));
+    color:var(--ink);
+    border-radius:6px;
+    box-shadow:var(--shadow);
+    border:1px solid rgba(0,0,0,0.15);
+    padding:28px;
+    position:relative;
+  }
+  .panel::before{
+    content:"";
+    position:absolute; inset:6px;
+    border:1px solid rgba(122,46,46,0.25);
+    border-radius:3px;
+    pointer-events:none;
+  }
+
+  .section-title{
+    font-family:'Cinzel', serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--maroon);
+    margin:0 0 18px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .section-title::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:linear-gradient(90deg, rgba(122,46,46,0.4), transparent);
+  }
+
+  /* Hide Chrome, Safari, Edge, Opera number spin buttons for clean input UI */
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type=number] {
+    -moz-appearance: textfield;
+  }
+
+  /* ---------- Setup screen ---------- */
+  #playerList{ display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+  .player-row{ display:flex; gap:8px; align-items:center; }
+  .player-row input[type=text]{
+    flex:1;
+    font-family:'Crimson Text', serif;
+    font-size:17px;
+    padding:10px 14px;
+    min-height:44px;
+    border:1px solid rgba(122,46,46,0.35);
+    border-radius:4px;
+    background:#fffdf7;
+    color:var(--ink);
+  }
+  .player-row input[type=text]:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+  .icon-btn{
+    min-width:44px; height:44px;
+    border-radius:4px;
+    border:1px solid rgba(122,46,46,0.35);
+    background:#fffdf7;
+    color:var(--maroon);
+    font-size:18px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    line-height:1;
+    touch-action:manipulation;
+  }
+  .icon-btn:hover{ background:var(--maroon); color:var(--parchment-card); }
+  .icon-btn:focus-visible, button:focus-visible, input:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
+  .row-inline{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:18px 0; }
+  .toggle-field{ display:flex; align-items:center; gap:8px; font-size:16px; flex-wrap:wrap; }
+  .toggle-field input[type=checkbox]{ width:20px; height:20px; accent-color:var(--maroon); cursor:pointer; }
+  .toggle-field input[type=number]{
+    width:76px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px;
+    padding:8px 8px;
+    text-align:center;
+    min-height:40px;
+    border:1px solid rgba(122,46,46,0.35);
+    border-radius:4px;
+    background:#fffdf7;
+    color:var(--ink);
+  }
+
+  .btn{
+    font-family:'Cinzel', serif;
+    letter-spacing:0.08em;
+    font-weight:600;
+    font-size:13px;
+    text-transform:uppercase;
+    padding:12px 20px;
+    min-height:44px;
+    display:inline-flex; align-items:center; justify-content:center;
+    border-radius:4px;
+    border:1px solid var(--gold);
+    background:linear-gradient(180deg, var(--maroon-bright), var(--maroon));
+    color:var(--parchment-card);
+    cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,0.25);
+    touch-action:manipulation;
+  }
+  .btn:hover{ filter:brightness(1.08); }
+  .btn:active{ transform:translateY(1px); box-shadow:0 2px 0 rgba(0,0,0,0.25); }
+  .btn.secondary{
+    background:#fffdf7;
+    color:var(--maroon);
+    border:1px solid rgba(122,46,46,0.4);
+  }
+  .btn.ghost{
+    background:transparent;
+    color:var(--parchment);
+    border:1px solid rgba(201,162,39,0.5);
+  }
+  .btn.ghost:hover{ background:rgba(201,162,39,0.12); }
+  .btn:disabled{ opacity:0.45; cursor:not-allowed; }
+
+  .error-text{ color:var(--maroon); font-size:14px; margin-top:4px; min-height:18px; }
+
+  /* ---------- Game top bar ---------- */
+  .game-topbar{
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:12px;
+    margin-bottom:20px;
+  }
+  .meta-pill{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--gold-bright);
+    background:rgba(0,0,0,0.25);
+    border:1px solid rgba(201,162,39,0.3);
+    padding:8px 14px;
+    border-radius:20px;
+  }
+  .actions{ display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* ---------- Standings / century meters ---------- */
+  .standings{ display:flex; flex-direction:column; gap:14px; margin-bottom:8px; }
+  .meter-row{ display:grid; grid-template-columns:130px 1fr 70px; gap:12px; align-items:center; }
+  .meter-name{ font-weight:600; font-size:16px; display:flex; align-items:center; gap:6px; min-width:0; overflow:hidden; }
+  .meter-name .rank{ font-family:'JetBrains Mono', monospace; color:var(--maroon); font-size:13px; flex-shrink:0; }
+  .player-name-text{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meter-track{
+    position:relative;
+    height:16px;
+    background:repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 1px, transparent 1px 10%);
+    border:1px solid rgba(122,46,46,0.3);
+    border-radius:3px;
+    overflow:hidden;
+    background-color:#efe4c8;
+  }
+  .meter-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--gold), var(--gold-bright));
+    transition:width 0.4s ease;
+  }
+  .meter-fill.danger{ background:linear-gradient(90deg, var(--maroon), var(--maroon-bright)); }
+  .meter-total{ font-family:'JetBrains Mono', monospace; font-weight:700; text-align:right; font-size:16px; white-space:nowrap; }
+  .eliminated-tag{
+    font-family:'Cinzel',serif; font-size:10px; letter-spacing:0.08em;
+    background:var(--maroon); color:var(--parchment-card);
+    padding:2px 6px; border-radius:3px; text-transform:uppercase; vertical-align:middle;
+  }
+
+  /* ---------- Ledger table ---------- */
+  .table-scroll{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    margin-top:6px;
+    border-radius:4px;
+    border:1px solid rgba(122,46,46,0.15);
+  }
+  table.ledger{
+    border-collapse:separate;
+    border-spacing:0;
+    width:100%;
+    min-width:480px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+  }
+  table.ledger thead th{
+    font-family:'Cinzel', serif;
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--parchment-card);
+    background:var(--maroon);
+    padding:10px 12px;
+    text-align:center;
+    position:sticky; top:0;
+  }
+  table.ledger thead th:first-child{
+    text-align:left;
+    position:sticky; left:0; top:0;
+    z-index:3;
+    background:var(--maroon);
+    box-shadow:2px 0 4px rgba(0,0,0,0.15);
+  }
+  table.ledger tbody td{
+    padding:9px 12px;
+    text-align:center;
+    border-bottom:1px solid rgba(122,46,46,0.15);
+    color:var(--ink);
+    background:var(--parchment-card);
+  }
+  table.ledger tbody td:first-child{
+    text-align:left;
+    font-family:'Crimson Text',serif;
+    font-weight:600;
+    position:sticky; left:0;
+    z-index:2;
+    background:var(--parchment-card);
+    box-shadow:2px 0 4px rgba(0,0,0,0.06);
+  }
+  table.ledger tbody tr:nth-child(odd) td{ background:#f5ebd6; }
+  table.ledger tbody tr:nth-child(odd) td:first-child{ background:#f5ebd6; }
+  table.ledger tfoot td{
+    padding:12px;
+    text-align:center;
+    font-weight:700;
+    background:var(--parchment-dim);
+    border-top:2px solid var(--maroon);
+  }
+  table.ledger tfoot td:first-child{
+    text-align:left;
+    font-family:'Cinzel',serif;
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    position:sticky; left:0;
+    z-index:2;
+    background:var(--parchment-dim);
+    box-shadow:2px 0 4px rgba(0,0,0,0.1);
+  }
+
+  .score-cell{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .badge{
+    font-family:'Cinzel', serif;
+    font-size:9px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:1px 6px;
+    border-radius:3px;
+    white-space:nowrap;
+  }
+  .badge.show{ background:var(--gold); color:var(--ink); }
+  .badge.penalty{ background:var(--maroon); color:var(--parchment-card); }
+  .del-round{
+    background:none; border:none; color:var(--maroon); cursor:pointer;
+    font-size:18px; opacity:0.6; padding:4px 8px; min-height:36px; min-width:36px;
+  }
+  .del-round:hover{ opacity:1; }
+
+  .empty-state{
+    text-align:center; padding:30px 10px; color:var(--ink-soft); font-size:16px;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(11,26,21,0.75);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px 12px; overflow-y:auto; z-index:50;
+    backdrop-filter:blur(2px);
+  }
+  .modal{
+    background:linear-gradient(180deg, var(--parchment-card), var(--parchment-dim));
+    color:var(--ink);
+    max-width:600px; width:100%;
+    max-height:85vh; max-height:85dvh;
+    display:flex; flex-direction:column;
+    border-radius:6px;
+    box-shadow:var(--shadow);
+    padding:22px 24px 20px;
+    border:1px solid rgba(0,0,0,0.2);
+    position:relative;
+  }
+  .modal h2{
+    font-family:'Cinzel', serif; font-size:20px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--maroon); margin:0 0 14px;
+    flex-shrink:0;
+  }
+  .modal-header-row{
+    display:grid;
+    grid-template-columns:1fr 85px 85px 65px;
+    gap:10px;
+    align-items:center;
+    padding-bottom:8px;
+    border-bottom:2px solid rgba(122,46,46,0.3);
+    flex-shrink:0;
+  }
+  #roundFormRows{
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    max-height:100%;
+    padding-right:2px;
+  }
+  .round-player-row{
+    display:grid;
+    grid-template-columns:1fr 85px 85px 65px;
+    gap:10px;
+    align-items:center;
+    padding:10px 0;
+    border-bottom:1px solid rgba(122,46,46,0.15);
+  }
+  .round-player-row.disabled{ opacity:0.4; }
+  .round-player-row label.name{ font-weight:600; font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .col-label{
+    font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.05em;
+    text-transform:uppercase; color:var(--ink-soft); text-align:center;
+  }
+  .round-player-row input[type=number]{
+    width:100%;
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px;
+    padding:8px 4px;
+    text-align:center;
+    min-height:40px;
+    border:1px solid rgba(122,46,46,0.3);
+    border-radius:4px;
+    background:#fffdf7;
+    color:var(--ink);
+  }
+  .radio-wrap{ display:flex; justify-content:center; align-items:center; }
+  .radio-wrap input[type=radio]{ width:22px; height:22px; accent-color:var(--maroon); cursor:pointer; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-shrink:0; }
+
+  /* winner banner */
+  .winner-banner{
+    text-align:center;
+    padding:24px 18px;
+    margin-bottom:20px;
+  }
+  .winner-banner .crown{ font-size:36px; margin-bottom:6px; }
+  .winner-banner h2{
+    font-family:'Cinzel', serif; font-size:24px; letter-spacing:0.1em;
+    color:var(--maroon); text-transform:uppercase; margin:0 0 6px;
+  }
+  .winner-banner p{ margin:0; color:var(--ink-soft); font-size:16px; line-height:1.4; }
+
+  footer.credit{
+    text-align:center; margin-top:36px; font-size:12px;
+    letter-spacing:0.1em; color:rgba(243,233,210,0.4);
+    font-family:'Cinzel', serif; text-transform:uppercase;
+  }
+
+  .hidden{ display:none !important; }
+
+  /* ---------- Mobile Media Queries ---------- */
+  @media (max-width:600px){
+    body{ padding:16px 10px calc(48px + env(safe-area-inset-bottom)); }
+    header{ margin-bottom:24px; }
+    .subtitle{ letter-spacing:0.2em; font-size:10px; }
+    .panel{ padding:18px 14px; }
+
+    .game-topbar{ flex-direction:column; align-items:stretch; }
+    .meta-pill{ text-align:center; }
+    .actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .actions .btn.ghost{ grid-column:span 2; }
+
+    #startGameBtn{ width:100%; }
+
+    .meter-row{ grid-template-columns:minmax(80px, 110px) 1fr auto; gap:8px; }
+    .meter-name{ font-size:14px; }
+    .meter-total{ font-size:14px; }
+
+    .modal{ padding:16px 14px 14px; max-height:88vh; max-height:88dvh; }
+    .modal h2{ font-size:18px; margin-bottom:10px; }
+    .modal-header-row, .round-player-row{ grid-template-columns:minmax(65px, 1fr) 58px 58px 46px; gap:6px; }
+    .round-player-row label.name{ font-size:14px; }
+    .col-label{ font-size:10px; }
+    .modal-actions{ margin-top:12px; }
+    .modal-actions .btn{ flex:1; }
+  }
+
+  @media (max-width:380px){
+    .meter-row{ grid-template-columns:minmax(70px, 95px) 1fr auto; gap:6px; }
+    .modal-header-row, .round-player-row{ grid-template-columns:minmax(55px, 1fr) 52px 52px 42px; gap:4px; }
+    .round-player-row input[type=number]{ padding:6px 2px; font-size:15px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="laurel">
+      <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#c9a227" stroke-width="2">
+        <path d="M50 6 C40 14 34 24 36 34" stroke-linecap="round"/>
+        <path d="M36 12 L30 10 M38 18 L31 17 M40 24 L33 24 M42 30 L36 31" stroke-linecap="round"/>
+        <path d="M50 6 C60 14 66 24 64 34" stroke-linecap="round"/>
+        <path d="M64 12 L70 10 M62 18 L69 17 M60 24 L67 24 M58 30 L64 31" stroke-linecap="round"/>
+        <circle cx="50" cy="4" r="3" fill="#c9a227" stroke="none"/>
+      </svg>
+    </div>
+    <h1>Centurion</h1>
+    <div class="subtitle">Score Ledger</div>
+  </header>
+
+  <!-- ============ SETUP SCREEN ============ -->
+  <section id="setup-screen" class="panel">
+    <h2 class="section-title">Muster the Players</h2>
+    <div id="playerList"></div>
+    <button class="icon-btn" id="addPlayerBtn" style="width:auto;padding:8px 16px;" type="button">+ Add Player</button>
+    <div class="error-text" id="setupError"></div>
+
+    <div class="row-inline">
+      <label class="toggle-field">
+        <input type="checkbox" id="eliminationToggle" checked>
+        Eliminate at
+        <input type="number" id="eliminationScore" value="100" min="10" step="5">
+        points (Centurion)
+      </label>
+    </div>
+
+    <div style="margin-top:22px;">
+      <button class="btn" id="startGameBtn" type="button">Start Game</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <section id="game-screen" class="hidden">
+
+    <div id="winnerBanner" class="panel winner-banner hidden">
+      <div class="crown">🏆</div>
+      <h2 id="winnerName"></h2>
+      <p id="winnerDetail"></p>
+      <div style="margin-top:14px;">
+        <button class="btn" id="shareWinnerBtn" type="button">📋 Share Results</button>
+      </div>
+    </div>
+
+    <div class="game-topbar">
+      <div class="meta-pill" id="roundCounter">Round 0 played</div>
+      <div class="actions">
+        <button class="btn" id="addRoundBtn" type="button">+ Score Round</button>
+        <button class="btn secondary" id="shareGameBtn" type="button">📋 Share</button>
+        <button class="btn secondary" id="endGameBtn" type="button">End Game</button>
+        <button class="btn ghost" id="resetGameBtn" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:24px;">
+      <h2 class="section-title">Standings</h2>
+      <div class="standings" id="standingsWrap"></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="section-title">Round-by-Round Ledger</h2>
+      <div class="table-scroll">
+        <table class="ledger" id="ledgerTable">
+          <thead><tr id="ledgerHeadRow"><th>Round</th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+          <tfoot><tr id="ledgerFootRow"><td>Total</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="emptyLedger">No rounds scored yet. Play a round, then log it here.</div>
+    </div>
+  </section>
+
+  <footer class="credit">Ave, Scorekeeper</footer>
+</div>
+
+<!-- ============ ROUND MODAL ============ -->
+<div class="modal-backdrop hidden" id="roundModalBackdrop">
+  <div class="modal">
+    <h2>Log Round <span id="modalRoundNumber"></span></h2>
+    <div class="modal-header-row">
+      <div class="col-label" style="text-align:left;">Player</div>
+      <div class="col-label">Score</div>
+      <div class="col-label">Penalty</div>
+      <div class="col-label">Showed</div>
+    </div>
+    <div id="roundFormRows"></div>
+    <div class="error-text" id="roundError"></div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelRoundBtn" type="button">Cancel</button>
+      <button class="btn" id="saveRoundBtn" type="button">Save Round</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = 'centurion_score_ledger_state';
+
+  // ---------------- State ----------------
+  let players = [];          // {id, name, eliminated}
+  let rounds = [];           // {number, entries:{playerId:{score,penalty,total}}, showedBy}
+  let eliminationEnabled = true;
+  let eliminationScore = 100;
+  let nextPlayerId = 1;
+  let gameEnded = false;
+
+  // ---------------- Haptic Feedback ----------------
+  function vibrate(ms = 35){
+    if ('vibrate' in navigator && typeof navigator.vibrate === 'function'){
+      try { navigator.vibrate(ms); } catch(e){}
+    }
+  }
+
+  // ---------------- LocalStorage Persistence ----------------
+  function saveToStorage(){
+    try {
+      const state = {
+        players,
+        rounds,
+        eliminationEnabled,
+        eliminationScore,
+        nextPlayerId,
+        gameEnded,
+        setupScreenHidden: document.getElementById('setup-screen').classList.contains('hidden')
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch(e){
+      console.warn('Unable to save state to localStorage:', e);
+    }
+  }
+
+  function loadFromStorage(){
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (!data) return false;
+      const state = JSON.parse(data);
+      if (!state.players || !Array.isArray(state.players) || state.players.length === 0) return false;
+
+      players = state.players;
+      rounds = state.rounds || [];
+      eliminationEnabled = state.eliminationEnabled ?? true;
+      eliminationScore = state.eliminationScore || 100;
+      nextPlayerId = state.nextPlayerId || (players.length + 1);
+      gameEnded = state.gameEnded || false;
+
+      document.getElementById('eliminationToggle').checked = eliminationEnabled;
+      document.getElementById('eliminationScore').value = eliminationScore;
+
+      if (state.setupScreenHidden){
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        renderAll();
+        if (gameEnded){
+          const sorted = [...players].sort((a,b) => getTotal(a.id) - getTotal(b.id));
+          endGame(sorted[0].id, null, true);
+        }
+        return true;
+      }
+    } catch(e){
+      console.warn('Unable to load state from localStorage:', e);
+    }
+    return false;
+  }
+
+  function clearStorage(){
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+  }
+
+  // ---------------- Setup screen ----------------
+  const playerListEl = document.getElementById('playerList');
+  const setupError = document.getElementById('setupError');
+
+  function addPlayerRow(name){
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <input type="text" placeholder="Player name" maxlength="20" value="${name || ''}">
+      <button class="icon-btn remove-player-btn" type="button" title="Remove player">&times;</button>
+    `;
+    row.querySelector('.remove-player-btn').addEventListener('click', () => {
+      if (playerListEl.children.length > 2){
+        row.remove();
+      }
+    });
+    playerListEl.appendChild(row);
+  }
+
+  // Handle Enter key inside player inputs
+  playerListEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT'){
+      e.preventDefault();
+      const allInputs = Array.from(playerListEl.querySelectorAll('input[type=text]'));
+      const currIdx = allInputs.indexOf(e.target);
+      if (currIdx === allInputs.length - 1 && allInputs.length < 10){
+        document.getElementById('addPlayerBtn').click();
+      } else if (currIdx < allInputs.length - 1){
+        allInputs[currIdx + 1].focus();
+      } else {
+        document.getElementById('startGameBtn').click();
+      }
+    }
+  });
+
+  addPlayerRow(''); addPlayerRow('');
+
+  document.getElementById('addPlayerBtn').addEventListener('click', () => {
+    if (playerListEl.children.length >= 10){
+      setupError.textContent = 'Maximum 10 players.';
+      return;
+    }
+    setupError.textContent = '';
+    addPlayerRow('');
+    playerListEl.lastElementChild.querySelector('input').focus();
+  });
+
+  document.getElementById('startGameBtn').addEventListener('click', () => {
+    const inputs = Array.from(playerListEl.querySelectorAll('input[type=text]'));
+    const names = inputs.map(i => i.value.trim()).filter(Boolean);
+
+    if (names.length < 2){
+      setupError.textContent = 'Add at least 2 players to begin.';
+      return;
+    }
+    const dupe = names.some((n,i) => names.findIndex(m => m.toLowerCase() === n.toLowerCase()) !== i);
+    if (dupe){
+      setupError.textContent = 'Player names must be unique.';
+      return;
+    }
+    setupError.textContent = '';
+
+    players = names.map(n => ({ id: nextPlayerId++, name: n, eliminated: false }));
+    eliminationEnabled = document.getElementById('eliminationToggle').checked;
+    eliminationScore = Math.max(10, parseInt(document.getElementById('eliminationScore').value, 10) || 100);
+
+    document.getElementById('setup-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    vibrate(40);
+    renderAll();
+    saveToStorage();
+  });
+
+  // ---------------- Helpers ----------------
+  function getTotal(playerId){
+    return rounds.reduce((sum, r) => sum + (r.entries[playerId] ? r.entries[playerId].total : 0), 0);
+  }
+  function getShowCount(playerId){
+    return rounds.filter(r => r.showedBy === playerId).length;
+  }
+  function activePlayers(){
+    return players.filter(p => !p.eliminated);
+  }
+  function refreshEliminations(){
+    if (!eliminationEnabled) return;
+    players.forEach(p => {
+      if (!p.eliminated && getTotal(p.id) >= eliminationScore){
+        p.eliminated = true;
+      }
+    });
+  }
+  function checkAutoWin(){
+    if (!eliminationEnabled || gameEnded) return;
+    const remaining = activePlayers();
+    if (players.length > 1 && remaining.length === 1){
+      endGame(remaining[0].id, 'Last player standing.');
+    } else if (remaining.length === 0){
+      const sorted = [...players].sort((a,b) => getTotal(a.id) - getTotal(b.id));
+      endGame(sorted[0].id, 'Lowest total when the century was reached.');
+    }
+  }
+
+  // ---------------- Standings ----------------
+  const standingsWrap = document.getElementById('standingsWrap');
+  function renderStandings(){
+    const ranked = [...players].sort((a,b) => getTotal(a.id) - getTotal(b.id));
+    const maxRef = eliminationEnabled ? eliminationScore : Math.max(1, ...players.map(p => getTotal(p.id)));
+    standingsWrap.innerHTML = '';
+    ranked.forEach((p, idx) => {
+      const total = getTotal(p.id);
+      const pct = Math.min(100, (total / maxRef) * 100);
+      const danger = eliminationEnabled && pct >= 75;
+      const row = document.createElement('div');
+      row.className = 'meter-row';
+      row.innerHTML = `
+        <div class="meter-name"><span class="rank">#${idx+1}</span> <span class="player-name-text" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span></div>
+        <div class="meter-track"><div class="meter-fill ${danger ? 'danger':''}" style="width:${pct}%"></div></div>
+        <div class="meter-total">${total}${p.eliminated ? ' <span class=\"eliminated-tag\">Out</span>' : ''}</div>
+      `;
+      standingsWrap.appendChild(row);
+    });
+  }
+
+  // ---------------- Ledger table ----------------
+  const headRow = document.getElementById('ledgerHeadRow');
+  const bodyEl = document.getElementById('ledgerBody');
+  const footRow = document.getElementById('ledgerFootRow');
+  const emptyLedger = document.getElementById('emptyLedger');
+  const roundCounter = document.getElementById('roundCounter');
+
+  function renderLedger(){
+    headRow.innerHTML = '<th>Round</th>' + players.map(p => `<th>${escapeHtml(p.name)}</th>`).join('') + '<th></th>';
+
+    if (rounds.length === 0){
+      bodyEl.innerHTML = '';
+      emptyLedger.classList.remove('hidden');
+    } else {
+      emptyLedger.classList.add('hidden');
+      bodyEl.innerHTML = rounds.map(r => {
+        const cells = players.map(p => {
+          const e = r.entries[p.id];
+          if (!e) return '<td>—</td>';
+          const isShow = r.showedBy === p.id;
+          const badges = [];
+          if (isShow) badges.push('<span class="badge show">Show</span>');
+          if (e.penalty) badges.push(`<span class="badge penalty">+${e.penalty} Pen</span>`);
+          return `<td><div class="score-cell"><span>${e.total}</span>${badges.join('')}</div></td>`;
+        }).join('');
+        return `<tr><td>${r.number}</td>${cells}<td><button class="del-round" data-round="${r.number}" title="Delete round">&times;</button></td></tr>`;
+      }).join('');
+
+      bodyEl.querySelectorAll('.del-round').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const num = parseInt(btn.dataset.round, 10);
+          rounds = rounds.filter(r => r.number !== num);
+          rounds.forEach((r, i) => r.number = i + 1);
+          players.forEach(p => p.eliminated = false);
+          refreshEliminations();
+          renderAll();
+          saveToStorage();
+        });
+      });
+    }
+
+    footRow.innerHTML = '<td>Total</td>' + players.map(p => `<td>${getTotal(p.id)}</td>`).join('') + '<td></td>';
+    roundCounter.textContent = `Round ${rounds.length} played`;
+  }
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  // ---------------- Round modal ----------------
+  const backdrop = document.getElementById('roundModalBackdrop');
+  const formRows = document.getElementById('roundFormRows');
+  const roundError = document.getElementById('roundError');
+
+  document.getElementById('addRoundBtn').addEventListener('click', openRoundModal);
+  document.getElementById('cancelRoundBtn').addEventListener('click', closeRoundModal);
+
+  // Handle Enter key inside modal rows
+  formRows.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter'){
+      e.preventDefault();
+      document.getElementById('saveRoundBtn').click();
+    }
+  });
+
+  function openRoundModal(){
+    if (gameEnded) return;
+    document.getElementById('modalRoundNumber').textContent = '#' + (rounds.length + 1);
+    roundError.textContent = '';
+    formRows.innerHTML = players.map(p => {
+      const disabled = p.eliminated;
+      return `
+        <div class="round-player-row ${disabled ? 'disabled':''}" data-player="${p.id}">
+          <label class="name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${disabled ? ' <span class=\"eliminated-tag\">Out</span>' : ''}</label>
+          <input type="number" class="score-input" value="0" ${disabled ? 'disabled':''}>
+          <input type="number" class="penalty-input" value="0" min="0" ${disabled ? 'disabled':''}>
+          <div class="radio-wrap"><input type="radio" name="showedBy" value="${p.id}" ${disabled ? 'disabled':''}></div>
+        </div>`;
+    }).join('');
+    backdrop.classList.remove('hidden');
+    // Focus first score input
+    setTimeout(() => {
+      const firstInput = formRows.querySelector('input.score-input:not([disabled])');
+      if (firstInput) firstInput.focus();
+    }, 50);
+  }
+  function closeRoundModal(){ backdrop.classList.add('hidden'); }
+
+  document.getElementById('saveRoundBtn').addEventListener('click', () => {
+    const rows = Array.from(formRows.querySelectorAll('.round-player-row'));
+    const entries = {};
+    let showedBy = null;
+    const checkedRadio = formRows.querySelector('input[name=showedBy]:checked');
+    if (checkedRadio) showedBy = parseInt(checkedRadio.value, 10);
+
+    if (!showedBy){
+      roundError.textContent = 'Mark which player showed this round.';
+      return;
+    }
+
+    rows.forEach(row => {
+      const pid = parseInt(row.dataset.player, 10);
+      const scoreInput = row.querySelector('.score-input');
+      const penaltyInput = row.querySelector('.penalty-input');
+      if (scoreInput.disabled) return;
+      const score = parseInt(scoreInput.value, 10) || 0;
+      const penalty = Math.max(0, parseInt(penaltyInput.value, 10) || 0);
+      entries[pid] = { score, penalty, total: score + penalty };
+    });
+
+    rounds.push({ number: rounds.length + 1, entries, showedBy });
+    closeRoundModal();
+    vibrate(35);
+    refreshEliminations();
+    renderAll();
+    saveToStorage();
+    checkAutoWin();
+  });
+
+  // ---------------- Share / Copy Standings ----------------
+  function generateSummaryText(){
+    const ranked = [...players].sort((a,b) => getTotal(a.id) - getTotal(b.id));
+    let text = `🏆 Centurion Score Ledger (Round ${rounds.length})\n`;
+    text += `-----------------------------------\n`;
+    ranked.forEach((p, i) => {
+      text += `${i+1}. ${p.name}: ${getTotal(p.id)} pts${p.eliminated ? ' (Out)' : ''}${i === 0 && gameEnded ? ' 👑 Winner' : ''}\n`;
+    });
+    return text;
+  }
+
+  function copyToClipboard(btnEl){
+    const text = generateSummaryText();
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✓ Copied!';
+        setTimeout(() => { btnEl.textContent = orig; }, 2000);
+      });
+    } else {
+      alert(text);
+    }
+  }
+
+  document.getElementById('shareGameBtn').addEventListener('click', function(){ copyToClipboard(this); });
+  document.getElementById('shareWinnerBtn').addEventListener('click', function(){ copyToClipboard(this); });
+
+  // ---------------- End game / winner ----------------
+  const winnerBanner = document.getElementById('winnerBanner');
+
+  function endGame(winnerId, reasonOverride, isRestoring = false){
+    gameEnded = true;
+    const winner = players.find(p => p.id === winnerId) || [...players].sort((a,b) => getTotal(a.id) - getTotal(b.id))[0];
+    document.getElementById('winnerName').textContent = winner.name + ' wins the game!';
+    const showCount = getShowCount(winner.id);
+    document.getElementById('winnerDetail').textContent =
+      `${reasonOverride || 'Lowest total when the game ended.'} Final total: ${getTotal(winner.id)} pts · Showed ${showCount} round${showCount === 1 ? '' : 's'}.`;
+    winnerBanner.classList.remove('hidden');
+    document.getElementById('addRoundBtn').disabled = true;
+    if (!isRestoring){
+      vibrate([100, 50, 100, 50, 150]);
+      saveToStorage();
+    }
+  }
+
+  document.getElementById('endGameBtn').addEventListener('click', () => {
+    if (rounds.length === 0){ return; }
+    const sorted = [...players].sort((a,b) => getTotal(a.id) - getTotal(b.id));
+    endGame(sorted[0].id);
+  });
+
+  document.getElementById('resetGameBtn').addEventListener('click', () => {
+    if (!confirm('Reset the whole game? This clears all rounds and returns to setup.')) return;
+    players = []; rounds = []; gameEnded = false; nextPlayerId = 1;
+    clearStorage();
+    winnerBanner.classList.add('hidden');
+    document.getElementById('addRoundBtn').disabled = false;
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('setup-screen').classList.remove('hidden');
+  });
+
+  // ---------------- Render orchestrator ----------------
+  function renderAll(){
+    renderStandings();
+    renderLedger();
+  }
+
+  // Initialize from storage on load
+  loadFromStorage();
+
+})();
+</script>
+</body>
+</html>
