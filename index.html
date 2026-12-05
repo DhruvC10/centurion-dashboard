@@ -856,6 +856,11 @@
     const on = !btn.classList.contains('on');
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', String(on));
+    // Penalty and score are exclusive: a penalised player gets no score.
+    const scoreInput = btn.closest('.round-player-row').querySelector('.score-input');
+    if (on){ scoreInput.value = ''; scoreInput.placeholder = '—'; }
+    else { scoreInput.placeholder = '0'; }
+    scoreInput.disabled = on;
   });
 
   function openRoundModal(){
@@ -897,9 +902,9 @@
       const pid = parseInt(row.dataset.player, 10);
       const scoreInput = row.querySelector('.score-input');
       const penaltyBtn = row.querySelector('.penalty-toggle');
-      if (scoreInput.disabled) return;
-      const score = parseInt(scoreInput.value, 10) || 0;
+      if (row.classList.contains('disabled')) return; // eliminated player
       const penalty = penaltyBtn.classList.contains('on') ? PENALTY_POINTS : 0;
+      const score = penalty ? 0 : (parseInt(scoreInput.value, 10) || 0);
       entries[pid] = { score, penalty, total: score + penalty };
     });
 
