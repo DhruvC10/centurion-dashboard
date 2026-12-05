@@ -415,6 +415,15 @@
     background:#fffdf7;
     color:var(--ink);
   }
+  .penalty-toggle{
+    width:100%; min-height:40px; padding:8px 4px;
+    font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:600;
+    border:1px dashed rgba(122,46,46,0.45); border-radius:4px;
+    background:transparent; color:var(--ink-soft); cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .penalty-toggle.on{ background:var(--maroon); color:var(--parchment-card); border:1px solid var(--maroon); }
+  .penalty-toggle:disabled{ cursor:not-allowed; }
   .radio-wrap{ display:flex; justify-content:center; align-items:center; }
   .radio-wrap input[type=radio]{ width:22px; height:22px; accent-color:var(--maroon); cursor:pointer; }
   .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-shrink:0; }
@@ -840,6 +849,15 @@
     }
   });
 
+  const PENALTY_POINTS = 25;
+  formRows.addEventListener('click', (e) => {
+    const btn = e.target.closest('.penalty-toggle');
+    if (!btn || btn.disabled) return;
+    const on = !btn.classList.contains('on');
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+
   function openRoundModal(){
     if (gameEnded) return;
     document.getElementById('modalRoundNumber').textContent = '#' + (rounds.length + 1);
@@ -849,8 +867,8 @@
       return `
         <div class="round-player-row ${disabled ? 'disabled':''}" data-player="${p.id}">
           <label class="name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${disabled ? ' <span class=\"eliminated-tag\">Out</span>' : ''}</label>
-          <input type="number" class="score-input" value="0" ${disabled ? 'disabled':''}>
-          <input type="number" class="penalty-input" value="0" min="0" ${disabled ? 'disabled':''}>
+          <input type="number" class="score-input" value="" placeholder="0" inputmode="numeric" ${disabled ? 'disabled':''}>
+          <button type="button" class="penalty-toggle" aria-pressed="false" title="Tap to add a +${PENALTY_POINTS} penalty" ${disabled ? 'disabled':''}>+${PENALTY_POINTS}</button>
           <div class="radio-wrap"><input type="radio" name="showedBy" value="${p.id}" ${disabled ? 'disabled':''}></div>
         </div>`;
     }).join('');
@@ -878,10 +896,10 @@
     rows.forEach(row => {
       const pid = parseInt(row.dataset.player, 10);
       const scoreInput = row.querySelector('.score-input');
-      const penaltyInput = row.querySelector('.penalty-input');
+      const penaltyBtn = row.querySelector('.penalty-toggle');
       if (scoreInput.disabled) return;
       const score = parseInt(scoreInput.value, 10) || 0;
-      const penalty = Math.max(0, parseInt(penaltyInput.value, 10) || 0);
+      const penalty = penaltyBtn.classList.contains('on') ? PENALTY_POINTS : 0;
       entries[pid] = { score, penalty, total: score + penalty };
     });
 
